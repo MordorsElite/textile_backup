@@ -27,6 +27,7 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.server.level.ServerPlayer;
 import net.szum123321.textile_backup.TextileBackup;
 import net.szum123321.textile_backup.TextileLogger;
+import net.szum123321.textile_backup.commands.PermissionHelper;
 import net.szum123321.textile_backup.config.ConfigHelper;
 
 public class WhitelistCommand {
@@ -37,15 +38,15 @@ public class WhitelistCommand {
 		return Commands.literal("whitelist")
 				.then(Commands.literal("add")
 						.then(Commands.argument("player", EntityArgument.player())
-								.executes(WhitelistCommand::executeAdd)
+								.executes(PermissionHelper.requirePermission(WhitelistCommand::executeAdd))
 						)
 				).then(Commands.literal("remove")
 						.then(Commands.argument("player", EntityArgument.player())
-								.executes(WhitelistCommand::executeRemove)
+								.executes(PermissionHelper.requirePermission(WhitelistCommand::executeRemove))
 						)
 				).then(Commands.literal("list")
-						.executes(ctx -> executeList(ctx.getSource()))
-				).executes(ctx -> help(ctx.getSource()));
+						.executes(PermissionHelper.requirePermission(ctx -> executeList(ctx.getSource())))
+				).executes(PermissionHelper.requirePermission(ctx -> help(ctx.getSource())));
 	}
 
 	private static int help(CommandSourceStack source){

@@ -19,6 +19,7 @@
 package net.szum123321.textile_backup.commands;
 
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import java.time.format.DateTimeParseException;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -35,4 +36,7 @@ public class CommandExceptions {
 
         return message.append("^");
     });
+
+    public static final SimpleCommandExceptionType NO_PERMISSION_COMMAND_EXCEPTION_TYPE =
+            new SimpleCommandExceptionType(Component.literal("You don't have permission to use this command!"));
 }

@@ -24,29 +24,37 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.szum123321.textile_backup.Globals;
 import net.szum123321.textile_backup.core.RestoreableFile;
-import net.szum123321.textile_backup.core.Utilities;
 import net.szum123321.textile_backup.core.restore.RestoreHelper;
 
 import java.util.concurrent.CompletableFuture;
 
-public final class FileSuggestionProvider implements SuggestionProvider<CommandSourceStack> {
-    private static final FileSuggestionProvider INSTANCE = new FileSuggestionProvider();
+//Since 26.4 suggestion providers have to be either serializable or server-only
+public final class FileSuggestionProvider implements ServerOnlyCustomSuggestion {
+    private static final SuggestionProvider<CommandSourceStack> INSTANCE = SuggestionProviders.serverOnly(new FileSuggestionProvider());
 
-    public static FileSuggestionProvider Instance() { return INSTANCE; }
+    public static SuggestionProvider<CommandSourceStack> Instance() { return INSTANCE; }
 
     @Override
-    public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> ctx, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> generate(MinecraftServer server, CommandContext<? extends SuggestionContext> ctx, SuggestionsBuilder builder) {
+        if(!PermissionHelper.canUse(ctx.getSource().entity(), ctx.getSource().permissions(), server))
+            return builder.buildFuture();
+
         String remaining = builder.getRemaining();
 
-        var files = RestoreHelper.getAvailableBackups(ctx.getSource().getServer());
+        var files = RestoreHelper.getAvailableBackups(server);
 
         for (RestoreableFile file: files) {
             String formattedCreationTime = file.getCreationTime().format(Globals.defaultDateTimeFormatter);
 
             if (formattedCreationTime.startsWith(remaining)) {
-                if (Utilities.wasSentByPlayer(ctx.getSource())) {  //was typed by player
+                if (ctx.getSource().entity() instanceof ServerPlayer) {  //was typed by player
                     if (file.getComment().isPresent()) {
                         builder.suggest(formattedCreationTime, new LiteralMessage("Comment: " + file.getComment().get()));
                     } else {

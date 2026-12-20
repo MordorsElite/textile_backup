@@ -27,9 +27,9 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.server.permissions.Permission.HasCommandLevel;
-import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.commands.Commands;
 import net.szum123321.textile_backup.commands.create.CleanupCommand;
 import net.szum123321.textile_backup.commands.create.StartBackupCommand;
 import net.szum123321.textile_backup.commands.manage.BlacklistCommand;
@@ -92,19 +92,8 @@ public class TextileBackup implements ModInitializer {
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
                 LiteralArgumentBuilder.<CommandSourceStack>literal("backup")
-                        .requires((ctx) -> {
-                                    try {
-                                        return ((config.get().playerWhitelist.contains(ctx.getEntityOrException().getScoreboardName()) ||
-                                                ctx.permissions().hasPermission(
-                                                    new HasCommandLevel(PermissionLevel.byId(config.get().permissionLevel)))) &&
-                                                !config.get().playerBlacklist.contains(ctx.getEntityOrException().getScoreboardName())) ||
-                                                (ctx.getServer().isSingleplayer() &&
-                                                        config.get().alwaysSingleplayerAllowed);
-                                    } catch (Exception ignored) { //Command was called from server console.
-                                        return true;
-                                    }
-                                }
-                        )
+                        //Actual permission check is done by PermissionHelper, as requirements must be serializable since 26.4
+                        .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ALL))
                         .then(StartBackupCommand.register())
                         .then(CleanupCommand.register())
                         .then(WhitelistCommand.register())
